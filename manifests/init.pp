@@ -37,6 +37,9 @@
 # @param in_icmp
 #   Allow inbound ICMPv4/v6 traffic.
 #
+# @param in_blocklist
+#   Create generic IPv4/IPv6 `@blocklist_v4` and `@blocklist_v6` sets and drop rules.
+#
 # @param inet_filter
 #   Add default tables, chains and rules to process traffic.
 #
@@ -143,6 +146,7 @@ class nftables (
   Boolean $clobber_default_config = false,
   Boolean $in_ssh = true,
   Boolean $in_icmp = true,
+  Boolean $in_blocklist = false,
   Boolean $out_ntp = true,
   Boolean $out_dns = true,
   Boolean $out_http = true,

@@ -723,6 +723,24 @@ describe 'nftables' do
           expect(subject).not_to contain_class('nftables::rules::out::icmp')
         }
       end
+
+      context 'default in_blocklist disabled' do
+        it {
+          expect(subject).not_to contain_class('nftables::rules::blocklist')
+        }
+      end
+
+      context 'with in_blocklist enabled' do
+        let(:params) do
+          {
+            'in_blocklist' => true,
+          }
+        end
+
+        it {
+          expect(subject).to contain_class('nftables::rules::blocklist')
+        }
+      end
     end
   end
 end

@@ -59,6 +59,7 @@ describe 'nftables class' do
       # Rules with sets are known to fail on Debian 11
       # See spec/acceptance/set_spec.rb for details.
       if $facts['os']['name'] != 'Debian' or $facts['os']['release']['major'] != '11' {
+        include nftables::rules::blocklist
         include nftables::rules::nomad
       }
       include nftables::rules::out::postgres

@@ -14,6 +14,7 @@
 * [`nftables::ip_nat`](#nftables--ip_nat): manage basic chains in table ip nat
 * [`nftables::rules::activemq`](#nftables--rules--activemq): Provides input rules for Apache ActiveMQ
 * [`nftables::rules::afs3_callback`](#nftables--rules--afs3_callback): Open call back port for AFS clients
+* [`nftables::rules::blocklist`](#nftables--rules--blocklist): Manage generic IPv4 and IPv6 blocklist sets and drop rules
 * [`nftables::rules::ceph`](#nftables--rules--ceph): Ceph is a distributed object store and file system. Enable this to support Ceph's Object Storage Daemons (OSD), Metadata Server Daemons (MDS)
 * [`nftables::rules::ceph_mon`](#nftables--rules--ceph_mon): Ceph is a distributed object store and file system.
 Enable this option to support Ceph's Monitor Daemon.
@@ -111,6 +112,7 @@ of firewall rules with iptables and firewalld only.
 * [`nftables::helper`](#nftables--helper): manage a conntrack helper
 * [`nftables::rule`](#nftables--rule): Provides an interface to create a firewall rule
 * [`nftables::rules::dnat4`](#nftables--rules--dnat4): manage a ipv4 dnat rule
+* [`nftables::rules::file_set_blocklist`](#nftables--rules--file_set_blocklist): Manage a named blocklist backed by set files or element arrays
 * [`nftables::rules::masquerade`](#nftables--rules--masquerade): masquerade all outgoing traffic
 * [`nftables::rules::snat4`](#nftables--rules--snat4): manage a ipv4 snat rule
 * [`nftables::set`](#nftables--set): manage a named set
@@ -165,6 +167,7 @@ The following parameters are available in the `nftables` class:
 * [`out_icmp`](#-nftables--out_icmp)
 * [`in_ssh`](#-nftables--in_ssh)
 * [`in_icmp`](#-nftables--in_icmp)
+* [`in_blocklist`](#-nftables--in_blocklist)
 * [`inet_filter`](#-nftables--inet_filter)
 * [`nat`](#-nftables--nat)
 * [`nat_table_name`](#-nftables--nat_table_name)
@@ -255,6 +258,14 @@ Data type: `Boolean`
 Allow inbound ICMPv4/v6 traffic.
 
 Default value: `true`
+
+##### <a name="-nftables--in_blocklist"></a>`in_blocklist`
+
+Data type: `Boolean`
+
+Create generic IPv4/IPv6 `@blocklist_v4` and `@blocklist_v6` sets and drop rules.
+
+Default value: `false`
 
 ##### <a name="-nftables--inet_filter"></a>`inet_filter`
 
@@ -576,6 +587,185 @@ Data type: `Array[Stdlib::IP::Address::V4,1]`
 list of source network ranges to a
 
 Default value: `['0.0.0.0/0']`
+
+### <a name="nftables--rules--blocklist"></a>`nftables::rules::blocklist`
+
+Creates `@blocklist_v4` and `@blocklist_v6` interval sets and matching drop
+rules so IPs and CIDRs can be blocked statically or added dynamically at
+runtime (`nft add element inet filter blocklist_v4 "{ 198.51.100.0/24 }"`),
+and optionally instantiates file- or array-backed `nftables::rules::file_set_blocklist`
+resources.
+
+#### Examples
+
+##### Enable generic blocklist sets and drop rules
+
+```puppet
+include nftables::rules::blocklist
+```
+
+##### Enable via top-level nftables class parameter
+
+```puppet
+class { 'nftables':
+  in_blocklist => true,
+}
+```
+
+#### Parameters
+
+The following parameters are available in the `nftables::rules::blocklist` class:
+
+* [`table`](#-nftables--rules--blocklist--table)
+* [`chain`](#-nftables--rules--blocklist--chain)
+* [`order`](#-nftables--rules--blocklist--order)
+* [`set_order`](#-nftables--rules--blocklist--set_order)
+* [`set_v4`](#-nftables--rules--blocklist--set_v4)
+* [`set_v6`](#-nftables--rules--blocklist--set_v6)
+* [`flags`](#-nftables--rules--blocklist--flags)
+* [`timeout`](#-nftables--rules--blocklist--timeout)
+* [`auto_merge`](#-nftables--rules--blocklist--auto_merge)
+* [`elements_v4`](#-nftables--rules--blocklist--elements_v4)
+* [`elements_v6`](#-nftables--rules--blocklist--elements_v6)
+* [`counter`](#-nftables--rules--blocklist--counter)
+* [`default_src_dir_base`](#-nftables--rules--blocklist--default_src_dir_base)
+* [`file_set_blocklists`](#-nftables--rules--blocklist--file_set_blocklists)
+
+##### <a name="-nftables--rules--blocklist--table"></a>`table`
+
+Data type: `String[1]`
+
+Target nftables table for the blocklist sets and drop rules.
+
+Default value: `'inet-filter'`
+
+##### <a name="-nftables--rules--blocklist--chain"></a>`chain`
+
+Data type: `Pattern[/^[a-zA-Z0-9_]+$/]`
+
+Target chain in `$table` where the drop rules are inserted.
+
+Default value: `'default_in'`
+
+##### <a name="-nftables--rules--blocklist--order"></a>`order`
+
+Data type: `Pattern[/^\d\d$/]`
+
+Two-digit rule order within `$chain`.
+
+Default value: `'05'`
+
+##### <a name="-nftables--rules--blocklist--set_order"></a>`set_order`
+
+Data type: `Pattern[/^\d\d$/]`
+
+Two-digit concat fragment order for the set definitions in `$table`.
+
+Default value: `'90'`
+
+##### <a name="-nftables--rules--blocklist--set_v4"></a>`set_v4`
+
+Data type: `Pattern[/^[a-zA-Z0-9_]+$/]`
+
+Name of the IPv4 blocklist set.
+
+Default value: `'blocklist_v4'`
+
+##### <a name="-nftables--rules--blocklist--set_v6"></a>`set_v6`
+
+Data type: `Pattern[/^[a-zA-Z0-9_]+$/]`
+
+Name of the IPv6 blocklist set.
+
+Default value: `'blocklist_v6'`
+
+##### <a name="-nftables--rules--blocklist--flags"></a>`flags`
+
+Data type: `Array[Enum['constant', 'dynamic', 'interval', 'timeout'], 0, 4]`
+
+Set flags passed to `nftables::set` for both `$set_v4` and `$set_v6`.
+
+Default value: `['interval']`
+
+##### <a name="-nftables--rules--blocklist--timeout"></a>`timeout`
+
+Data type: `Optional[Integer[1]]`
+
+Optional default element timeout in seconds.
+
+Default value: `undef`
+
+##### <a name="-nftables--rules--blocklist--auto_merge"></a>`auto_merge`
+
+Data type: `Boolean`
+
+Automatically merge adjacent or overlapping elements on interval sets.
+
+Default value: `true`
+
+##### <a name="-nftables--rules--blocklist--elements_v4"></a>`elements_v4`
+
+Data type: `Optional[Array[String[1], 1]]`
+
+Optional initial IPv4 addresses or CIDR prefixes for `$set_v4`.
+
+Default value: `undef`
+
+##### <a name="-nftables--rules--blocklist--elements_v6"></a>`elements_v6`
+
+Data type: `Optional[Array[String[1], 1]]`
+
+Optional initial IPv6 addresses or CIDR prefixes for `$set_v6`.
+
+Default value: `undef`
+
+##### <a name="-nftables--rules--blocklist--counter"></a>`counter`
+
+Data type: `Boolean`
+
+Include packet/byte counters on the drop rules.
+
+Default value: `true`
+
+##### <a name="-nftables--rules--blocklist--default_src_dir_base"></a>`default_src_dir_base`
+
+Data type: `Optional[Stdlib::Filesource]`
+
+Optional base Puppet fileserver URI used to derive `src_dir` (`"${default_src_dir_base}/${name}"`)
+for `file_set_blocklists` entries that do not specify `src_dir`, `source_v4`/`source_v6`,
+or `elements_v4`/`elements_v6`.
+
+Default value: `undef`
+
+##### <a name="-nftables--rules--blocklist--file_set_blocklists"></a>`file_set_blocklists`
+
+Data type:
+
+```puppet
+Hash[
+    Pattern[/^[a-zA-Z0-9_]+$/],
+    Struct[{
+      Optional['src_dir']       => Stdlib::Filesource,
+      Optional['source_v4']     => Stdlib::Filesource,
+      Optional['source_v6']     => Stdlib::Filesource,
+      Optional['elements_v4']   => Array[String[1]],
+      Optional['elements_v6']   => Array[String[1]],
+      Optional['dport']         => Nftables::Port,
+      Optional['proto']         => Enum['tcp', 'udp'],
+      Optional['chain']         => Pattern[/^[a-zA-Z0-9_]+$/],
+      Optional['order']         => Pattern[/^\d\d$/],
+      Optional['set_order']     => Pattern[/^\d\d$/],
+      Optional['table']         => String[1],
+      Optional['counter']       => Boolean,
+      Optional['ipv4_dst_addr'] => Array[Stdlib::IP::Address::V4],
+      Optional['ipv6_dst_addr'] => Array[Stdlib::IP::Address::V6],
+    }]
+  ]
+```
+
+Hash of additional `nftables::rules::file_set_blocklist` resources to declare.
+
+Default value: `{}`
 
 ### <a name="nftables--rules--ceph"></a>`nftables::rules::ceph`
 
@@ -2188,6 +2378,163 @@ Data type: `Enum['present','absent']`
 
 
 Default value: `'present'`
+
+### <a name="nftables--rules--file_set_blocklist"></a>`nftables::rules::file_set_blocklist`
+
+Creates `blocklist_<name>_v4` and/or `blocklist_<name>_v6` sets and matching
+drop rules, optionally scoped to destination IPs and/or destination ports.
+
+#### Examples
+
+##### Blocklist loaded from Puppet fileserver (`ipv4.nft` and `ipv6.nft`)
+
+```puppet
+nftables::rules::file_set_blocklist { 'spam':
+  src_dir => 'puppet:///modules/profile/blocklists/spam',
+  dport   => [25, 587],
+}
+```
+
+##### Blocklist populated from static IP/CIDR arrays
+
+```puppet
+nftables::rules::file_set_blocklist { 'scanners':
+  elements_v4 => ['198.51.100.0/24', '203.0.113.10'],
+  elements_v6 => ['2001:db8:bad::/48'],
+}
+```
+
+#### Parameters
+
+The following parameters are available in the `nftables::rules::file_set_blocklist` defined type:
+
+* [`src_dir`](#-nftables--rules--file_set_blocklist--src_dir)
+* [`source_v4`](#-nftables--rules--file_set_blocklist--source_v4)
+* [`source_v6`](#-nftables--rules--file_set_blocklist--source_v6)
+* [`elements_v4`](#-nftables--rules--file_set_blocklist--elements_v4)
+* [`elements_v6`](#-nftables--rules--file_set_blocklist--elements_v6)
+* [`dport`](#-nftables--rules--file_set_blocklist--dport)
+* [`proto`](#-nftables--rules--file_set_blocklist--proto)
+* [`chain`](#-nftables--rules--file_set_blocklist--chain)
+* [`order`](#-nftables--rules--file_set_blocklist--order)
+* [`set_order`](#-nftables--rules--file_set_blocklist--set_order)
+* [`table`](#-nftables--rules--file_set_blocklist--table)
+* [`counter`](#-nftables--rules--file_set_blocklist--counter)
+* [`ipv4_dst_addr`](#-nftables--rules--file_set_blocklist--ipv4_dst_addr)
+* [`ipv6_dst_addr`](#-nftables--rules--file_set_blocklist--ipv6_dst_addr)
+
+##### <a name="-nftables--rules--file_set_blocklist--src_dir"></a>`src_dir`
+
+Data type: `Optional[Stdlib::Filesource]`
+
+Optional base Puppet fileserver directory containing `ipv4.nft` and `ipv6.nft`
+set definitions.
+
+Default value: `undef`
+
+##### <a name="-nftables--rules--file_set_blocklist--source_v4"></a>`source_v4`
+
+Data type: `Optional[Stdlib::Filesource]`
+
+Optional source URI/path for the IPv4 `nftables::set` definition (overrides `${src_dir}/ipv4.nft`).
+
+Default value: `undef`
+
+##### <a name="-nftables--rules--file_set_blocklist--source_v6"></a>`source_v6`
+
+Data type: `Optional[Stdlib::Filesource]`
+
+Optional source URI/path for the IPv6 `nftables::set` definition (overrides `${src_dir}/ipv6.nft`).
+
+Default value: `undef`
+
+##### <a name="-nftables--rules--file_set_blocklist--elements_v4"></a>`elements_v4`
+
+Data type: `Optional[Array[String[1]]]`
+
+Optional array of IPv4 addresses/CIDRs when managing the set without a raw `.nft` source file.
+
+Default value: `undef`
+
+##### <a name="-nftables--rules--file_set_blocklist--elements_v6"></a>`elements_v6`
+
+Data type: `Optional[Array[String[1]]]`
+
+Optional array of IPv6 addresses/CIDRs when managing the set without a raw `.nft` source file.
+
+Default value: `undef`
+
+##### <a name="-nftables--rules--file_set_blocklist--dport"></a>`dport`
+
+Data type: `Optional[Nftables::Port]`
+
+Optional destination port, port range, or array of ports to match.
+
+Default value: `undef`
+
+##### <a name="-nftables--rules--file_set_blocklist--proto"></a>`proto`
+
+Data type: `Enum['tcp', 'udp']`
+
+Transport protocol used when `$dport` is set.
+
+Default value: `'tcp'`
+
+##### <a name="-nftables--rules--file_set_blocklist--chain"></a>`chain`
+
+Data type: `Pattern[/^[a-zA-Z0-9_]+$/]`
+
+Target chain for the drop rules.
+
+Default value: `'default_in'`
+
+##### <a name="-nftables--rules--file_set_blocklist--order"></a>`order`
+
+Data type: `Pattern[/^\d\d$/]`
+
+Two-digit rule order within `$chain`.
+
+Default value: `'05'`
+
+##### <a name="-nftables--rules--file_set_blocklist--set_order"></a>`set_order`
+
+Data type: `Pattern[/^\d\d$/]`
+
+Two-digit concat fragment order for the set definitions in `$table`.
+
+Default value: `'90'`
+
+##### <a name="-nftables--rules--file_set_blocklist--table"></a>`table`
+
+Data type: `String[1]`
+
+Target nftables table for the sets and drop rules.
+
+Default value: `'inet-filter'`
+
+##### <a name="-nftables--rules--file_set_blocklist--counter"></a>`counter`
+
+Data type: `Boolean`
+
+Include packet/byte counters on the drop rules.
+
+Default value: `true`
+
+##### <a name="-nftables--rules--file_set_blocklist--ipv4_dst_addr"></a>`ipv4_dst_addr`
+
+Data type: `Array[Stdlib::IP::Address::V4]`
+
+Optional array of local destination IPv4 addresses to scope the IPv4 drop rule to.
+
+Default value: `[]`
+
+##### <a name="-nftables--rules--file_set_blocklist--ipv6_dst_addr"></a>`ipv6_dst_addr`
+
+Data type: `Array[Stdlib::IP::Address::V6]`
+
+Optional array of local destination IPv6 addresses to scope the IPv6 drop rule to.
+
+Default value: `[]`
 
 ### <a name="nftables--rules--masquerade"></a>`nftables::rules::masquerade`
 

@@ -153,6 +153,9 @@ class nftables::inet_filter inherits nftables {
   include nftables::bridges
 
   # basic ingoing rules
+  if $nftables::in_blocklist {
+    include nftables::rules::blocklist
+  }
   if $nftables::in_ssh {
     include nftables::rules::ssh
   }
