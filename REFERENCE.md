@@ -44,7 +44,7 @@ Enable this to be a client of Ceph's Monitor (MON),
 Object Storage Daemons (OSD), Metadata Server Daemons (MDS),
 and Manager Daemons (MGR).
 * [`nftables::rules::out::choria`](#nftables--rules--out--choria): manage outgoing connections to choria brokers
-* [`nftables::rules::out::chrony`](#nftables--rules--out--chrony): manage out chrony
+* [`nftables::rules::out::chrony`](#nftables--rules--out--chrony): Allow outbound NTP and optional NTS key exchange for chrony
 * [`nftables::rules::out::dhcp`](#nftables--rules--out--dhcp): manage out dhcp
 * [`nftables::rules::out::dhcpv6_client`](#nftables--rules--out--dhcpv6_client): Allow DHCPv6 requests out of a host
 * [`nftables::rules::out::dns`](#nftables--rules--out--dns): manage out dns
@@ -1117,21 +1117,30 @@ Default value: `true`
 
 ### <a name="nftables--rules--out--chrony"></a>`nftables::rules::out::chrony`
 
-manage out chrony
+Allow outbound NTP and optional NTS key exchange for chrony
 
 #### Parameters
 
 The following parameters are available in the `nftables::rules::out::chrony` class:
 
 * [`servers`](#-nftables--rules--out--chrony--servers)
+* [`nts`](#-nftables--rules--out--chrony--nts)
 
 ##### <a name="-nftables--rules--out--chrony--servers"></a>`servers`
 
 Data type: `Array[Stdlib::IP::Address]`
 
-single IP-Address or array of IP-addresses from NTP servers
+Restrict NTP and NTS traffic to these server IP addresses. An empty list allows any destination.
 
 Default value: `[]`
+
+##### <a name="-nftables--rules--out--chrony--nts"></a>`nts`
+
+Data type: `Boolean`
+
+Allow Network Time Security key exchange (NTS-KE) over TCP port 4460 in addition to NTP over UDP port 123.
+
+Default value: `false`
 
 ### <a name="nftables--rules--out--dhcp"></a>`nftables::rules::out::dhcp`
 

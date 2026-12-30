@@ -97,7 +97,9 @@ describe 'nftables class' do
       include nftables::rules::out::smtp_client
       include nftables::rules::out::imap
       include nftables::rules::out::pop3
-      include nftables::rules::out::chrony
+      class { 'nftables::rules::out::chrony':
+        nts => true,
+      }
       include nftables::rules::out::wireguard
       include nftables::rules::out::whois
       include nftables::rules::out::rsync
