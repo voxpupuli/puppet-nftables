@@ -32,6 +32,16 @@ include nftables
 include nftables::rules::https
 ```
 
+If chrony uses Network Time Security (NTS), keep `out_ntp` enabled and
+allow outbound key exchange on TCP port 4460 by setting this in Hiera:
+
+```yaml
+nftables::rules::out::chrony::nts: true
+```
+
+If set, the `nftables::rules::out::chrony::servers` list restricts both
+NTP and NTS key exchange to the specified IPv4 and IPv6 addresses.
+
 Note that the module conflicts with the `firewalld` system and will
 stop it in Puppet runs.
 
